@@ -1,0 +1,73 @@
+@import 'tailwindcss';
+
+/* Warm editorial theme: blush-to-cream gradient, Hind type and a coral accent.
+   It is light on every device, so the colours always read as designed. */
+@theme {
+  --color-page: #f8f2ec;
+  --color-ink: #1d1b19;
+  --color-muted: #6b655f;
+  --color-line: rgb(120 90 70 / 0.16);
+  --color-card: rgb(255 255 255 / 0.55);
+  --color-accent: #e5484d; /* large text, icons and decoration */
+  --color-accent-strong: #c9343b; /* small text, and behind white text: easier to read */
+  --color-blush: #f6d5d6;
+  --font-sans: 'Hind', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --animate-rise: rise 0.5s ease-out both;
+  --animate-pop: pop 0.25s ease-out;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+
+  @keyframes pop {
+    from {
+      transform: scale(0.6);
+    }
+  }
+}
+
+/* The background: a soft pink glow top-left, fading through cream into warm sand. */
+@utility bg-soft {
+  background-color: var(--color-page);
+  background-image:
+    radial-gradient(80% 60% at 8% 4%, rgb(250 214 218 / 0.7), transparent 70%),
+    radial-gradient(70% 50% at 30% 100%, rgb(249 231 214 / 0.7), transparent 70%),
+    linear-gradient(115deg, #f9ebe9 0%, #f8f3ed 48%, #ece4da 100%);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    @apply overscroll-none bg-soft font-light text-ink;
+  }
+
+  button {
+    @apply cursor-pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:disabled {
+    @apply cursor-default;
+  }
+
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--color-accent-strong);
+    outline-offset: 2px;
+  }
+}
+
+/* Respect the visitor's "reduce motion" setting. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

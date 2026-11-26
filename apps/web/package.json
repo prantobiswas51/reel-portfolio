@@ -1,0 +1,16 @@
+{
+  "name": "@portfolio/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@fontsource/hind": "^5.3.0",
+    "@portfolio/shared": "*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
