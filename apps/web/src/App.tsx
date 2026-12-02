@@ -4,6 +4,7 @@ import SkillPicker from './SkillPicker.tsx'
 import Reels from './Reels.tsx'
 import Home from './Home.tsx'
 import BottomNav, { type Tab } from './BottomNav.tsx'
+import SideNav from './SideNav.tsx'
 
 const KEY = 'portfolio.picks'
 
@@ -72,7 +73,32 @@ export default function App() {
   return <Portfolio {...content} />
 }
 
+// Large screens get three panels; phones get one panel and a bottom navbar.
+function useDesktop() {
+  const query = '(min-width: 1024px)'
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const list = window.matchMedia(query)
+    const update = () => setMatches(list.matches)
+    list.addEventListener('change', update)
+    update()
+    return () => list.removeEventListener('change', update)
+  }, [])
+  return matches
+}
+
+function Contact() {
+  return (
+    <div className="animate-rise px-6 pt-[calc(32px+env(safe-area-inset-top))] text-center lg:pt-16">
+      <h1 className="text-[2.75rem] leading-none font-bold tracking-tight uppercase">Contact</h1>
+      <p className="mt-3 text-lg font-normal text-accent-strong">Let’s work together</p>
+      <p className="mt-2 leading-relaxed text-muted">Your email and social links will go here.</p>
+    </div>
+  )
+}
+
 function Portfolio({ skills, videos }: Content) {
+  const desktop = useDesktop()
   const [picks, setPicks] = useState(loadPicks)
   // A first-time visitor starts on the skill picker. The navbar is always there,
   // so they can open Home before choosing.
@@ -81,12 +107,46 @@ function Portfolio({ skills, videos }: Content) {
 
   function savePicks(next: number[]) {
     setPicks(next)
-    setTab('reels')
+    setTab(desktop ? 'home' : 'reels')
     try {
       localStorage.setItem(KEY, JSON.stringify(next))
     } catch {
       // Storage is blocked: the choice lasts for this visit only.
     }
+  }
+
+  if (desktop) {
+    // The reels live in the right panel, so "reels" is not a page here.
+    const view: Tab = tab === 'reels' ? (picks === null ? 'skills' : 'home') : tab
+    return (
+      <div className="flex h-dvh gap-4 bg-soft p-4">
+        <SideNav tab={view} onChange={setTab} />
+        {/* The middle panel and the reels scroll independently. */}
+        <main className="min-w-0 flex-1 overflow-y-auto rounded-3xl border border-line bg-card">
+          {view === 'home' && <Home onSeeWork={() => setTab('home')} />}
+          {view === 'skills' && (
+            <div className="mx-auto h-full max-w-2xl">
+              <SkillPicker skills={skills} initial={picks ?? []} onDone={savePicks} />
+            </div>
+          )}
+          {view === 'contact' && <Contact />}
+        </main>
+        <aside className="flex w-[380px] shrink-0 flex-col overflow-hidden rounded-3xl border border-line bg-black xl:w-[420px]">
+          <h2 className="bg-card px-5 py-3 text-sm font-semibold tracking-[0.2em] text-ink uppercase">
+            Suggested reels
+          </h2>
+          <div className="min-h-0 flex-1">
+            {picks !== null ? (
+              <Reels key={picks.join()} videos={ordered} skills={skills} picks={picks} active />
+            ) : (
+              <p className="grid h-full place-items-center px-8 text-center text-white/70">
+                Pick your skills to see reels made for you.
+              </p>
+            )}
+          </div>
+        </aside>
+      </div>
+    )
   }
 
   const page = 'absolute inset-0 overflow-y-auto bg-soft'
@@ -113,11 +173,7 @@ function Portfolio({ skills, videos }: Content) {
         )}
         {tab === 'contact' && (
           <div className={page}>
-            <div className="animate-rise px-6 pt-[calc(32px+env(safe-area-inset-top))] text-center">
-              <h1 className="text-[2.75rem] leading-none font-bold tracking-tight uppercase">Contact</h1>
-              <p className="mt-3 text-lg font-normal text-accent-strong">Let’s work together</p>
-              <p className="mt-2 leading-relaxed text-muted">Your email and social links will go here.</p>
-            </div>
+            <Contact />
           </div>
         )}
       </main>
