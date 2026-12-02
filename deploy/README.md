@@ -46,11 +46,38 @@ Set:
 
 ## 4. Set up the service
 
+### Option A: PM2 (if you already use it)
+
+Run these as the user that owns the app folder, from inside it. The deploy script finds `node`, `npm` and `pm2` through nvm, so nothing else is needed.
+
+```bash
+pm2 start deploy/ecosystem.config.cjs
+pm2 save
+```
+
+If you tried the systemd service first, remove it so it stops crash-looping:
+
+```bash
+sudo systemctl disable --now portfolio
+sudo rm /etc/systemd/system/portfolio.service
+sudo systemctl daemon-reload
+```
+
+Restart only this app later with `pm2 restart portfolio`. Avoid `pm2 restart all`, which restarts your other apps too.
+
+Check it: `curl http://127.0.0.1:4044/api/content` (use your own port from `.env`).
+
+For GitHub deploys, set `SSH_USER` to this same user and `APP_DIR` to the app folder (for example `/var/www/bongomaker/pranto`). No sudo rule is needed.
+
+### Option B: systemd
+
 ```bash
 sudo cp deploy/portfolio.service /etc/systemd/system/portfolio.service
 sudo systemctl daemon-reload
 sudo systemctl enable portfolio
 ```
+
+The service file runs `/usr/bin/npm`. If Node was installed with nvm, change that path first (`which npm`), or use PM2.
 
 Let the `deploy` user restart this one service, and nothing else:
 
