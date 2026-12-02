@@ -1,8 +1,8 @@
 # Deploying to a Linux VPS
 
 A push to `main` runs the checks, then connects to your server over SSH and runs
-`deploy/deploy.sh`. These steps assume Ubuntu or Debian. Replace `example.com`,
-`YOUR_GITHUB_USER` and `YOUR_REPO` with your own.
+`deploy/deploy.sh`. These steps assume Ubuntu or Debian. Replace `example.com`
+with your own domain.
 
 **This repository is public.** Never commit `.env`, SSH keys, passwords or your
 server's address.
@@ -23,7 +23,7 @@ sudo -u postgres createuser --pwprompt portfolio
 sudo -u postgres createdb --owner portfolio portfolio
 
 sudo install -d -o deploy -g deploy /var/www/portfolio /var/lib/portfolio/uploads
-sudo -u deploy git clone https://github.com/YOUR_GITHUB_USER/YOUR_REPO.git /var/www/portfolio
+sudo -u deploy git clone https://github.com/prantobiswas51/reel-portfolio.git /var/www/portfolio
 ```
 
 ## 3. Create `.env` on the server

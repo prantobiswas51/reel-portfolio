@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Content, Video } from '@portfolio/shared'
 import SkillPicker from './SkillPicker.tsx'
 import Reels from './Reels.tsx'
+import Home from './Home.tsx'
 import BottomNav, { type Tab } from './BottomNav.tsx'
 
 const KEY = 'portfolio.picks'
@@ -73,7 +74,9 @@ export default function App() {
 
 function Portfolio({ skills, videos }: Content) {
   const [picks, setPicks] = useState(loadPicks)
-  const [tab, setTab] = useState<Tab>('reels')
+  // A first-time visitor starts on the skill picker. The navbar is always there,
+  // so they can open Home before choosing.
+  const [tab, setTab] = useState<Tab>(picks === null ? 'skills' : 'reels')
   const ordered = useMemo(() => sortByPriority(videos, picks ?? []), [videos, picks])
 
   function savePicks(next: number[]) {
@@ -86,25 +89,26 @@ function Portfolio({ skills, videos }: Content) {
     }
   }
 
-  if (picks === null) {
-    return (
-      <Shell>
-        <SkillPicker skills={skills} initial={[]} onDone={savePicks} />
-      </Shell>
-    )
-  }
-
   const page = 'absolute inset-0 overflow-y-auto bg-soft'
+  // Until they choose, the Reels tab shows the picker too.
+  const showPicker = tab === 'skills' || (tab === 'reels' && picks === null)
 
   return (
     <Shell>
       <main className="relative min-h-0 flex-1">
         {/* Reels stay mounted so the visitor keeps their place between tabs.
             The key restarts the feed from the top when the order changes. */}
-        <Reels key={picks.join()} videos={ordered} skills={skills} picks={picks} active={tab === 'reels'} />
-        {tab === 'skills' && (
+        {picks !== null && (
+          <Reels key={picks.join()} videos={ordered} skills={skills} picks={picks} active={tab === 'reels'} />
+        )}
+        {tab === 'home' && (
           <div className={page}>
-            <SkillPicker skills={skills} initial={picks} onDone={savePicks} />
+            <Home onSeeWork={() => setTab('reels')} />
+          </div>
+        )}
+        {showPicker && (
+          <div className={page}>
+            <SkillPicker skills={skills} initial={picks ?? []} onDone={savePicks} />
           </div>
         )}
         {tab === 'contact' && (

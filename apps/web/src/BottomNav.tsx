@@ -1,6 +1,7 @@
-export type Tab = 'reels' | 'skills' | 'contact'
+export type Tab = 'home' | 'reels' | 'skills' | 'contact'
 
 const items: { id: Tab; label: string; path: string }[] = [
+  { id: 'home', label: 'Home', path: 'M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5' },
   { id: 'reels', label: 'Reels', path: 'M4 5h16v14H4zM10 9l5 3-5 3z' },
   { id: 'skills', label: 'My Picks', path: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4' },
   { id: 'contact', label: 'Contact', path: 'M3 6h18v12H3zM3 7l9 7 9-7' },
