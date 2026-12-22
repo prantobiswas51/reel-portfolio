@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import type { Skill, Video } from '@portfolio/shared'
 import type { Run, SectionProps } from './App.tsx'
 import { api } from './api.ts'
@@ -13,17 +13,27 @@ interface VideoForm {
 
 const empty: VideoForm = { skillId: '', title: '', description: '' }
 
-export default function Videos({ data, busy, run }: SectionProps) {
+interface UploadProps extends SectionProps {
+  error: string
+  onClose: () => void
+}
+
+export function UploadDialog({ data, busy, run, error, onClose }: UploadProps) {
+  const dialog = useRef<HTMLDialogElement>(null)
   const [fields, setFields] = useState(empty)
   const [file, setFile] = useState<File | null>(null)
   const [fileKey, setFileKey] = useState(0) // changing it clears the file input
   const [fileError, setFileError] = useState('')
+  const [done, setDone] = useState('')
+
+  useEffect(() => dialog.current?.showModal(), [])
 
   function pickFile(e: ChangeEvent<HTMLInputElement>) {
     const chosen = e.target.files?.[0] ?? null
     const tooBig = chosen !== null && chosen.size > data.maxUploadMb * 1024 * 1024
     setFileError(tooBig ? `The video is over ${data.maxUploadMb} MB.` : '')
     setFile(tooBig ? null : chosen)
+    setDone('')
   }
 
   async function add(e: FormEvent) {
@@ -32,8 +42,10 @@ export default function Videos({ data, busy, run }: SectionProps) {
     const form = new FormData()
     Object.entries(fields).forEach(([key, value]) => form.append(key, value))
     form.append('video', file)
+    setDone('')
     if (await run(() => api('/videos', { method: 'POST', form }))) {
       // Keep the skill selected, to make adding several videos quicker.
+      setDone(`Uploaded "${fields.title}".`)
       setFields({ ...empty, skillId: fields.skillId })
       setFile(null)
       setFileKey((k) => k + 1)
@@ -41,38 +53,88 @@ export default function Videos({ data, busy, run }: SectionProps) {
   }
 
   return (
-    <section>
-      <h2 className={ui.heading}>Videos ({data.videos.length})</h2>
+    <dialog
+      ref={dialog}
+      className="m-auto w-[min(460px,calc(100%-24px))] rounded-2xl border border-line bg-page p-4 text-ink backdrop:bg-black/40"
+      aria-label="Upload video"
+      onClose={onClose}
+    >
+      <div className={`${ui.row} mb-3`}>
+        <h2 className={`${ui.heading} flex-1`}>Upload video</h2>
+        <button className={ui.button} type="button" onClick={onClose}>
+          Close
+        </button>
+      </div>
       {data.skills.length === 0 ? (
         <p>Add a skill first, then you can upload videos for it.</p>
       ) : (
-        <form className={`${ui.card} ${ui.stack}`} onSubmit={add}>
-          <Fields skills={data.skills} value={fields} onChange={setFields} />
-          <label className={ui.label}>
+        <form className={ui.stack} onSubmit={add}>
+          <label className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-accent/40 bg-blush/30 p-4 text-sm">
             Video (MP4 or WebM, up to {data.maxUploadMb} MB, vertical 9:16 fits best)
             <input
-              className={`${ui.input} file:mr-3 file:rounded-md file:border file:border-line file:bg-card file:px-2.5 file:py-0.5`}
+              className="w-full file:mr-3 file:rounded-full file:border file:border-line file:bg-card file:px-3 file:py-1"
               key={fileKey}
               type="file"
               accept="video/mp4,video/webm"
               onChange={pickFile}
             />
           </label>
-          {fileError && (
+          <Fields skills={data.skills} value={fields} onChange={setFields} />
+          {(fileError || error) && (
             <p className={ui.error} role="alert">
-              {fileError}
+              {fileError || error}
             </p>
           )}
+          {done && <p role="status">{done}</p>}
           <button className={ui.primary} disabled={busy}>
             {busy ? 'Working…' : 'Upload video'}
           </button>
         </form>
       )}
-      <ul className={ui.list}>
-        {data.videos.map((video) => (
-          <VideoRow key={video.id} video={video} skills={data.skills} busy={busy} run={run} />
-        ))}
-      </ul>
+    </dialog>
+  )
+}
+
+export function VideoGrid({ videos, data, busy, run }: SectionProps & { videos: Video[] }) {
+  if (videos.length === 0) return <p className="text-muted">No videos to show.</p>
+  return (
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+      {videos.map((video) => (
+        <VideoCard key={video.id} video={video} skills={data.skills} busy={busy} run={run} />
+      ))}
+    </ul>
+  )
+}
+
+export function VideoLibrary(props: SectionProps) {
+  const [skillId, setSkillId] = useState('')
+  const [query, setQuery] = useState('')
+  const shown = props.data.videos.filter(
+    (v) =>
+      (!skillId || v.skillId === Number(skillId)) && v.title.toLowerCase().includes(query.trim().toLowerCase()),
+  )
+
+  return (
+    <section>
+      <div className="mb-3 grid gap-2 sm:grid-cols-[200px_1fr]">
+        <select className={ui.input} aria-label="Filter by skill" value={skillId} onChange={(e) => setSkillId(e.target.value)}>
+          <option value="">All skills</option>
+          {props.data.skills.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+        <input
+          className={ui.input}
+          type="search"
+          aria-label="Search videos"
+          placeholder="Search by title…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </div>
+      <VideoGrid {...props} videos={shown} />
     </section>
   )
 }
@@ -127,7 +189,7 @@ interface RowProps {
   run: Run
 }
 
-function VideoRow({ video, skills, busy, run }: RowProps) {
+function VideoCard({ video, skills, busy, run }: RowProps) {
   const [draft, setDraft] = useState<VideoForm | null>(null) // an object while editing
 
   async function save(e: FormEvent) {
@@ -142,16 +204,16 @@ function VideoRow({ video, skills, busy, run }: RowProps) {
   }
 
   return (
-    <li className={`${ui.card} flex flex-wrap gap-3.5`}>
+    <li className={`flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card p-2.5 ${draft ? 'col-span-full' : ''}`}>
       <video
-        className="aspect-[9/16] w-[120px] rounded-[10px] bg-black object-cover"
+        className={`aspect-[9/16] rounded-xl bg-black object-cover ${draft ? 'w-40 self-center' : 'w-full'}`}
         src={video.src}
         controls
         preload="metadata"
         playsInline
       />
       {draft ? (
-        <form className={`${ui.stack} ${ui.grow} basis-[200px]`} onSubmit={save}>
+        <form className={ui.stack} onSubmit={save}>
           <Fields skills={skills} value={draft} onChange={setDraft} />
           <div className={ui.row}>
             <button className={ui.primary} disabled={busy}>
@@ -163,15 +225,13 @@ function VideoRow({ video, skills, busy, run }: RowProps) {
           </div>
         </form>
       ) : (
-        <div className={`${ui.stack} ${ui.grow} basis-[200px]`}>
-          <div>
-            <strong>{video.title}</strong>
-            <small className="block text-[0.8rem] text-muted">
-              {skills.find((s) => s.id === video.skillId)?.name}
-            </small>
-          </div>
-          <p>{video.description}</p>
-          <div className={ui.row}>
+        <div className="flex flex-1 flex-col items-start gap-1.5 wrap-anywhere">
+          <strong className="leading-tight">{video.title}</strong>
+          <span className="rounded-full bg-blush px-2.5 text-xs font-semibold text-accent">
+            {skills.find((s) => s.id === video.skillId)?.name}
+          </span>
+          <p className="line-clamp-2 text-sm text-muted">{video.description}</p>
+          <div className={`${ui.row} mt-auto`}>
             <button
               className={ui.button}
               onClick={() =>

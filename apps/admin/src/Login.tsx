@@ -19,9 +19,9 @@ export default function Login({ onSuccess }: { onSuccess: () => Promise<void> })
   }
 
   return (
-    <main className={ui.main}>
+    <main className={ui.center}>
       <form className={`${ui.card} ${ui.stack}`} onSubmit={submit}>
-        <h1 className="text-[1.4rem] font-bold">Admin sign in</h1>
+        <h1 className={ui.title}>Admin sign in</h1>
         <label className={ui.label}>
           Password
           <input

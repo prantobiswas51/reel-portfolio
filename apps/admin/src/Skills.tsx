@@ -14,12 +14,12 @@ export default function Skills({ data, busy, run }: SectionProps) {
 
   return (
     <section>
-      <h2 className={ui.heading}>Skills ({data.skills.length})</h2>
       <form className={ui.row} onSubmit={add}>
         <input
           className={`${ui.input} flex-1`}
           aria-label="New skill name"
           placeholder="New skill, e.g. React"
+          autoFocus
           maxLength={60}
           required
           value={name}
@@ -29,7 +29,7 @@ export default function Skills({ data, busy, run }: SectionProps) {
           Add
         </button>
       </form>
-      <ul className={ui.list}>
+      <ul className="mt-3 grid gap-2.5">
         {data.skills.map((skill) => (
           <SkillRow
             key={skill.id}

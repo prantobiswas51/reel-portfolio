@@ -1,40 +1,26 @@
 @import 'tailwindcss';
 
-/* Colour tokens, switching with the device's light or dark setting. */
-:root {
-  --page: #fafafa;
-  --ink: #111;
-  --subtle: #666;
-  --edge: #ddd;
-  --surface: #fff;
-  --alert: #c0262d;
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #0d0d0f;
-    --ink: #f2f2f2;
-    --subtle: #9a9aa0;
-    --edge: #2c2c31;
-    --surface: #17171a;
-    --alert: #ff6b6f;
-  }
-}
-
-@theme inline {
-  --color-page: var(--page);
-  --color-ink: var(--ink);
-  --color-muted: var(--subtle);
-  --color-line: var(--edge);
-  --color-card: var(--surface);
-  --color-danger: var(--alert);
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+/* Same warm theme as the visitor site. */
+@theme {
+  --color-page: #f8f2ec;
+  --color-ink: #1d1b19;
+  --color-muted: #6b655f;
+  --color-line: rgb(120 90 70 / 0.16);
+  --color-card: #fff;
+  --color-danger: #c9343b;
+  --color-accent: #c9343b;
+  --color-blush: #f6d5d6;
+  --font-sans: 'Hind', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
   body {
-    @apply bg-page leading-normal text-ink;
+    @apply min-h-dvh leading-normal text-ink;
+    background: linear-gradient(135deg, #f9dfe0, #f8f2ec 45%, #f3e6d3) fixed;
   }
 
   button {
@@ -46,10 +32,11 @@
   }
 
   button:focus-visible,
+  a:focus-visible,
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #4f7cff;
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 }
