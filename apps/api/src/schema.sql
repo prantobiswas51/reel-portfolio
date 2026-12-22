@@ -17,3 +17,9 @@ CREATE TABLE IF NOT EXISTS videos (
 );
 
 CREATE INDEX IF NOT EXISTS videos_skill_id ON videos (skill_id);
+
+-- A video is either an uploaded file or a YouTube video, never both.
+ALTER TABLE videos ADD COLUMN IF NOT EXISTS youtube_id TEXT;
+ALTER TABLE videos ALTER COLUMN filename DROP NOT NULL;
+ALTER TABLE videos DROP CONSTRAINT IF EXISTS videos_one_source;
+ALTER TABLE videos ADD CONSTRAINT videos_one_source CHECK (num_nonnulls(filename, youtube_id) = 1);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Skill, Video } from '@portfolio/shared'
+import YouTubePlayer from './YouTubePlayer.tsx'
 
 interface FeedProps {
   videos: Video[]
@@ -91,17 +92,30 @@ function Reel({ video, index, total, skillName, priority, playing, near, muted, 
   return (
     // snap-always: one swipe moves one video
     <article className="relative h-full snap-start snap-always overflow-hidden text-white" data-index={index}>
-      <video
-        className="size-full object-cover"
-        ref={player}
-        // Only the current and neighbouring videos are downloaded.
-        src={near ? video.src : undefined}
-        muted={muted}
-        loop
-        playsInline
-        preload="metadata"
-        onClick={() => setPaused((p) => !p)}
-      />
+      {video.youtubeId ? (
+        <div className="size-full" onClick={() => setPaused((p) => !p)}>
+          {/* Only the current reel loads the player, so only one video ever plays. */}
+          {playing ? (
+            <YouTubePlayer id={video.youtubeId} title={video.title} paused={paused} muted={muted} />
+          ) : (
+            near && (
+              <img className="size-full object-contain" src={`https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg`} alt="" />
+            )
+          )}
+        </div>
+      ) : (
+        <video
+          className="size-full object-cover"
+          ref={player}
+          // Only the current and neighbouring videos are downloaded.
+          src={near ? video.src : undefined}
+          muted={muted}
+          loop
+          playsInline
+          preload="metadata"
+          onClick={() => setPaused((p) => !p)}
+        />
+      )}
       {paused && (
         <span className={`${pill} pointer-events-none top-1/2 left-1/2 -translate-1/2`}>Paused</span>
       )}

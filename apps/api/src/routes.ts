@@ -3,6 +3,7 @@ import type { Content, Skill, Video } from '@portfolio/shared'
 import { query } from './db.ts'
 import { login, logout, requireAdmin } from './auth.ts'
 import { upload, removeFile, MAX_UPLOAD_MB } from './uploads.ts'
+import { youtubeId } from './youtube.ts'
 
 const fail = (status: number, message: string) => Object.assign(new Error(message), { status })
 
@@ -29,7 +30,8 @@ async function content(): Promise<Content> {
   const [skills, videos] = await Promise.all([
     query<Skill>('SELECT id, name FROM skills ORDER BY lower(name)'),
     query<Video>(`SELECT id, skill_id AS "skillId", title, description,
-                         '/uploads/' || filename AS src
+                         COALESCE('/uploads/' || filename, '') AS src,
+                         youtube_id AS "youtubeId"
                     FROM videos ORDER BY created_at DESC, id DESC`),
   ])
   return { skills, videos }
@@ -84,18 +86,23 @@ admin.delete('/skills/:id', async (req, res) => {
   res.status(204).end()
 })
 
+// Takes either an uploaded file or a YouTube link.
 admin.post('/videos', upload.single('video'), async (req, res) => {
   const { file } = req
-  if (!file) throw fail(400, 'Choose a video file.')
   try {
+    const link = text(req.body?.youtubeUrl, 'YouTube link', 200, false)
+    if (file && link) throw fail(400, 'Send a video file or a YouTube link, not both.')
+    if (!file && !link) throw fail(400, 'Choose a video file or paste a YouTube link.')
+    const youtube = link ? youtubeId(link) : null
+    if (link && !youtube) throw fail(400, 'That is not a YouTube video or Shorts link.')
     const [row] = await query(
-      `INSERT INTO videos (skill_id, title, description, filename)
-       VALUES ($1, $2, $3, $4) RETURNING id`,
-      [...videoFields(req.body), file.filename],
+      `INSERT INTO videos (skill_id, title, description, filename, youtube_id)
+       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+      [...videoFields(req.body), file?.filename ?? null, youtube],
     )
     res.status(201).json(row)
   } catch (err) {
-    await removeFile(file.filename) // do not keep a file with no database row
+    if (file) await removeFile(file.filename) // do not keep a file with no database row
     throw err
   }
 })
@@ -111,11 +118,11 @@ admin.put('/videos/:id', async (req, res) => {
 })
 
 admin.delete('/videos/:id', async (req, res) => {
-  const [row] = await query<{ filename: string }>(
+  const [row] = await query<{ filename: string | null }>(
     'DELETE FROM videos WHERE id = $1 RETURNING filename',
     [id(req.params.id)],
   )
   if (!row) throw fail(404, 'Video not found.')
-  await removeFile(row.filename)
+  if (row.filename) await removeFile(row.filename)
   res.status(204).end()
 })

@@ -25,6 +25,8 @@ export function UploadDialog({ data, busy, run, error, onClose }: UploadProps) {
   const [fileKey, setFileKey] = useState(0) // changing it clears the file input
   const [fileError, setFileError] = useState('')
   const [done, setDone] = useState('')
+  const [source, setSource] = useState<'file' | 'youtube'>('file')
+  const [link, setLink] = useState('')
 
   useEffect(() => dialog.current?.showModal(), [])
 
@@ -38,14 +40,16 @@ export function UploadDialog({ data, busy, run, error, onClose }: UploadProps) {
 
   async function add(e: FormEvent) {
     e.preventDefault()
-    if (!file) return setFileError('Choose a video file.')
     const form = new FormData()
     Object.entries(fields).forEach(([key, value]) => form.append(key, value))
-    form.append('video', file)
+    if (source === 'youtube') form.append('youtubeUrl', link)
+    else if (file) form.append('video', file)
+    else return setFileError('Choose a video file.')
     setDone('')
     if (await run(() => api('/videos', { method: 'POST', form }))) {
       // Keep the skill selected, to make adding several videos quicker.
-      setDone(`Uploaded "${fields.title}".`)
+      setDone(`Added "${fields.title}".`)
+      setLink('')
       setFields({ ...empty, skillId: fields.skillId })
       setFile(null)
       setFileKey((k) => k + 1)
@@ -56,11 +60,11 @@ export function UploadDialog({ data, busy, run, error, onClose }: UploadProps) {
     <dialog
       ref={dialog}
       className="m-auto w-[min(460px,calc(100%-24px))] rounded-2xl border border-line bg-page p-4 text-ink backdrop:bg-black/40"
-      aria-label="Upload video"
+      aria-label="Add video"
       onClose={onClose}
     >
       <div className={`${ui.row} mb-3`}>
-        <h2 className={`${ui.heading} flex-1`}>Upload video</h2>
+        <h2 className={`${ui.heading} flex-1`}>Add video</h2>
         <button className={ui.button} type="button" onClick={onClose}>
           Close
         </button>
@@ -69,16 +73,49 @@ export function UploadDialog({ data, busy, run, error, onClose }: UploadProps) {
         <p>Add a skill first, then you can upload videos for it.</p>
       ) : (
         <form className={ui.stack} onSubmit={add}>
-          <label className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-accent/40 bg-blush/30 p-4 text-sm">
-            Video (MP4 or WebM, up to {data.maxUploadMb} MB, vertical 9:16 fits best)
-            <input
-              className="w-full file:mr-3 file:rounded-full file:border file:border-line file:bg-card file:px-3 file:py-1"
-              key={fileKey}
-              type="file"
-              accept="video/mp4,video/webm"
-              onChange={pickFile}
-            />
-          </label>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Video source">
+            {(['file', 'youtube'] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                className={source === key ? ui.primary : ui.button}
+                aria-pressed={source === key}
+                onClick={() => {
+                  setSource(key)
+                  setFile(null)
+                  setFileError('')
+                  setDone('')
+                }}
+              >
+                {key === 'file' ? 'Upload a file' : 'YouTube link'}
+              </button>
+            ))}
+          </div>
+          {source === 'file' ? (
+            <label className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-accent/40 bg-blush/30 p-4 text-sm">
+              Video (MP4 or WebM, up to {data.maxUploadMb} MB, vertical 9:16 fits best)
+              <input
+                className="w-full file:mr-3 file:rounded-full file:border file:border-line file:bg-card file:px-3 file:py-1"
+                key={fileKey}
+                type="file"
+                accept="video/mp4,video/webm"
+                onChange={pickFile}
+              />
+            </label>
+          ) : (
+            <label className={ui.label}>
+              YouTube Shorts or video link (public or unlisted)
+              <input
+                className={ui.input}
+                required
+                inputMode="url"
+                maxLength={200}
+                placeholder="https://youtube.com/shorts/…"
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+              />
+            </label>
+          )}
           <Fields skills={data.skills} value={fields} onChange={setFields} />
           {(fileError || error) && (
             <p className={ui.error} role="alert">
@@ -87,7 +124,7 @@ export function UploadDialog({ data, busy, run, error, onClose }: UploadProps) {
           )}
           {done && <p role="status">{done}</p>}
           <button className={ui.primary} disabled={busy}>
-            {busy ? 'Working…' : 'Upload video'}
+            {busy ? 'Working…' : 'Add video'}
           </button>
         </form>
       )}
@@ -205,13 +242,23 @@ function VideoCard({ video, skills, busy, run }: RowProps) {
 
   return (
     <li className={`flex min-w-0 flex-col gap-2 rounded-2xl border border-line bg-card p-2.5 ${draft ? 'col-span-full' : ''}`}>
-      <video
-        className={`aspect-[9/16] rounded-xl bg-black object-cover ${draft ? 'w-40 self-center' : 'w-full'}`}
-        src={video.src}
-        controls
-        preload="metadata"
-        playsInline
-      />
+      {video.youtubeId ? (
+        <a href={`https://youtu.be/${video.youtubeId}`} target="_blank" rel="noreferrer" className="contents">
+          <img
+            className={`aspect-[9/16] rounded-xl bg-black object-cover ${draft ? 'w-40 self-center' : 'w-full'}`}
+            src={`https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg`}
+            alt={`Open "${video.title}" on YouTube`}
+          />
+        </a>
+      ) : (
+        <video
+          className={`aspect-[9/16] rounded-xl bg-black object-cover ${draft ? 'w-40 self-center' : 'w-full'}`}
+          src={video.src}
+          controls
+          preload="metadata"
+          playsInline
+        />
+      )}
       {draft ? (
         <form className={ui.stack} onSubmit={save}>
           <Fields skills={skills} value={draft} onChange={setDraft} />

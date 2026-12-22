@@ -9,7 +9,8 @@ export interface Video {
   skillId: number
   title: string
   description: string
-  src: string
+  src: string // empty for a YouTube video
+  youtubeId: string | null
 }
 
 export interface Content {

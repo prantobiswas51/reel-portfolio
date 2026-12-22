@@ -117,7 +117,7 @@ export default function App() {
             + Add skill
           </button>
           <button className={`${ui.primary} max-sm:flex-1`} onClick={() => setUploading(true)}>
-            ↑ Upload video
+            + Add video
           </button>
         </header>
         {error && !uploading && (
